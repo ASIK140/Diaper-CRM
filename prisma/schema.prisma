@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password_hash String
+  role          String   @default("STAFF") // ADMIN or STAFF
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+}
+
+model Customer {
+  customer_id        String     @id @default(uuid())
+  mobile_number      String     @unique
+  name               String?
+  baby_age           String?
+  total_purchases    Int        @default(0)
+  loyalty_points     Int        @default(0)
+  first_visit_date   DateTime   @default(now())
+  last_purchase_date DateTime?
+  purchases          Purchase[]
+  campaign_logs      CampaignLog[]
+  created_at         DateTime   @default(now())
+  updated_at         DateTime   @updatedAt
+}
+
+model Product {
+  product_id     String     @id @default(uuid())
+  name           String
+  category       String?
+  price          Float
+  stock_quantity Int        @default(0)
+  purchases      Purchase[]
+  created_at     DateTime   @default(now())
+  updated_at     DateTime   @updatedAt
+}
+
+model Purchase {
+  purchase_id   String   @id @default(uuid())
+  customer_id   String
+  product_id    String
+  quantity      Int
+  total_amount  Float
+  purchase_date DateTime @default(now())
+
+  customer Customer @relation(fields: [customer_id], references: [customer_id])
+  product  Product  @relation(fields: [product_id], references: [product_id])
+}
+
+model Campaign {
+  campaign_id      String   @id @default(uuid())
+  name             String
+  message_template String
+  type             String   // Broadcast or Automation
+  schedule         DateTime?
+  status           String   @default("PENDING") // PENDING, SENT, FAILED
+  logs             CampaignLog[]
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+}
+
+model CampaignLog {
+  log_id          String   @id @default(uuid())
+  campaign_id     String
+  customer_id     String
+  delivery_status String   @default("SENT") // SENT, DELIVERED, FAILED
+  sent_at         DateTime @default(now())
+
+  campaign Campaign @relation(fields: [campaign_id], references: [campaign_id])
+  customer Customer @relation(fields: [customer_id], references: [customer_id])
+}
+
+model AutomationRule {
+  rule_id          String   @id @default(uuid())
+  rule_type        String   // Refill, Inactive, Upgrade
+  trigger_days     Int
+  message_template String
+  is_active        Boolean  @default(true)
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+}
